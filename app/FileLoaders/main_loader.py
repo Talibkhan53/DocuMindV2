@@ -1,7 +1,7 @@
 from pathlib import Path
-from  FileLoaders.base_loader  import Base
+from  app.FileLoaders.base_loader  import Base
 from exceptions import UnsupportedFileTypeError
-from FileLoaders.loaders import TextLoader, CsvLoader
+from app.FileLoaders.loaders import TextLoader, CsvLoader
 
 class MainLoader:
     """Factory class to instantiate the appropriate file loader based on extension."""

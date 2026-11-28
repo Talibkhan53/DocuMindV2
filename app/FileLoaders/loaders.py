@@ -1,4 +1,4 @@
-from FileLoaders.base_loader import Base
+from app.FileLoaders.base_loader import Base
 from pathlib import Path
 from exceptions import UnsupportedFileTypeError,FileOpeningError,EmptyFileError
 import csv
