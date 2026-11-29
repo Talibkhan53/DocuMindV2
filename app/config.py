@@ -12,6 +12,11 @@ class Settings(BaseSettings):
      model_name : str = "phi3:mini"
      top_k : int = 3 
      request_timeout : int = 30
+     num_predict : int = 300
+     temperature : float = 0.2
+     min_score : float = 0.2
+     summary_max_chars : int = 6000
+     llm_timeout : int = 120
 
 @lru_cache
 def get_settings() -> Settings:

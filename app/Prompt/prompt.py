@@ -1,6 +1,6 @@
 class PromptBuilder:
 
-    def build(self, question, context):
+    def build_answer_prompt(self, question, context):
 
         prompt = f"""
 You are a helpful assistant.
@@ -18,5 +18,13 @@ Question:
 
 Answer:
 """
-
         return prompt
+    def build_summary_prompt(self,text):
+        prompt = f"""
+You are an expert AI summarizer. Summarize the provided text into 5 bullet points using only the key points present in the text. Do not use outside knowledge or make assumptions. 
+
+Text:
+{text}
+"""
+        return prompt
+

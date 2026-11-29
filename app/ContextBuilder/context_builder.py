@@ -1,6 +1,6 @@
 class ContextBuilder:
-    def build(self,result):
-        context = []
-        for chunk , score in result:
-            context.append(chunk)
-        return "\n---\n".join(context) 
+    def build(self, hits: list[dict]) -> str:
+        parts = []
+        for hit in hits:
+            parts.append(f"[{hit['file_name']}, part {hit['chunk_index'] + 1}]\n{hit['text']}")
+        return "\n---\n".join(parts)

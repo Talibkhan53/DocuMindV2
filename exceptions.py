@@ -13,3 +13,9 @@ class SearchEngineUnavailableError(Exception):
 
 class SearchEngineError(Exception): 
     """the service answered with an error (including 401 and 422)"""
+
+class DocumentNotFoundError(Exception):
+    """The Documnet Was Not Found"""
+
+class LLMError(Exception):
+    """The LLM Failed To Work"""

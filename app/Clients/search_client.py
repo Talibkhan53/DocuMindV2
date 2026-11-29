@@ -48,9 +48,9 @@ class SearchClient:
 
         return self._request("POST","/documents",json=payload,timeout=120)
 
-    def search(self, query: str, top_k: int = 3, document_ids: list[str] | None = None) -> list[dict]:
+    def search(self, query: str, top_k: int = 3, min_score: float = 0.0, document_ids: list[str] | None = None) -> list[dict]:
         # POST /search; return only the "results" list
-        payload = {"query":query,"top_k":top_k}
+        payload = {"query":query,"top_k":top_k,"min_score":min_score}
 
         if document_ids is not None:
             payload["document_ids"] = document_ids
