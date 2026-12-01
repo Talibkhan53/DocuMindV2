@@ -10,7 +10,9 @@ client = SearchClient(s.search_engine_url, s.search_engine_api_key, s.request_ti
 
 engine = AIEngine(s.ollama_host, s.model_name, s.temperature, s.num_predict, s.llm_timeout)
 
-service = DocuMindService(client,engine)          # create the instance first
+setting = get_settings()
+
+service = DocuMindService(client,engine,setting)          # create the instance first
 
 
 def attempt(label, func, *args):
@@ -44,7 +46,7 @@ doc_id = ''
 doc_id = next(iter(service.documents), None)
 
 # print(service.ask(doc_id, "What is The capital Of Germany?"))
-print(service.summarize(doc_id))
+# print(service.summarize(doc_id))
 
 # if doc_id:
 #     print()
