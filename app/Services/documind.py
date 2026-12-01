@@ -8,10 +8,11 @@ from exceptions import FileOpeningError,DocumentNotFoundError,EmptyFileError
 from app.ContextBuilder.context_builder import ContextBuilder
 from app.Prompt.prompt import PromptBuilder
 from app.config import Settings
+
 class DocuMindService:
     """Business logic: load files, index them, answer questions."""
 
-    def __init__(self, search_client: SearchClient , ai_engine:AIEngine,  ) -> None:
+    def __init__(self, search_client: SearchClient , ai_engine:AIEngine,settings:Settings  ) -> None:
         
         self.search = search_client
         self.ai_engine = ai_engine
@@ -31,7 +32,6 @@ class DocuMindService:
             path.write_bytes(data)
 
             loader = MainLoader.get_loader(path)                     
-            
             
             loader.validate_file(path)       
 
@@ -86,5 +86,16 @@ class DocuMindService:
 
          answer = self.ai_engine.generate(prompt=prompt)
 
-         return {"Summary":answer}     
+         return {"summary":answer}     
+
+
+    def list_documents(self) -> list[dict] :
+        return [
+            {
+                "document_id": document_id ,
+                "file_name":document_data["file_name"],
+                "chunks":document_data["chunks"]
+            }
+            for document_id , document_data in self.documents.items()
+        ]
          

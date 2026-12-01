@@ -17,6 +17,7 @@ class Settings(BaseSettings):
      min_score : float = 0.2
      summary_max_chars : int = 6000
      llm_timeout : int = 120
+     max_upload_bytes: int = 5_000_000
 
 @lru_cache
 def get_settings() -> Settings:
