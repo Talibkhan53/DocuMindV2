@@ -1,6 +1,6 @@
 from app.FileLoaders.base_loader import Base
 from pathlib import Path
-from exceptions import UnsupportedFileTypeError,FileOpeningError,EmptyFileError
+from app.exceptions import UnsupportedFileTypeError,FileOpeningError,EmptyFileError
 import csv
 
 class TextLoader(Base):

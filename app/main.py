@@ -8,7 +8,7 @@ from app.api.routes.documents import router as documents_router
 from app.api.routes.health import router as health_router
 from app.Clients.search_client import SearchClient
 from app.config import get_settings
-from exceptions import (
+from app.exceptions import (
     DocumentNotFoundError, EmptyFileError, FileOpeningError, LLMError,
     SearchEngineError, SearchEngineUnavailableError, UnsupportedFileTypeError,
 )

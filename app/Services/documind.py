@@ -4,7 +4,7 @@ from pathlib import Path
 from app.Clients.search_client import SearchClient
 from app.AI.Engine import AIEngine
 from app.FileLoaders.main_loader import MainLoader
-from exceptions import FileOpeningError,DocumentNotFoundError,EmptyFileError
+from app.exceptions import FileOpeningError,DocumentNotFoundError,EmptyFileError
 from app.ContextBuilder.context_builder import ContextBuilder
 from app.Prompt.prompt import PromptBuilder
 from app.config import Settings

@@ -1,7 +1,5 @@
 import ollama
-
-from exceptions import LLMError
-
+from app.exceptions import LLMError
 
 class AIEngine:
     """Sends a prompt to a local Ollama model and returns the answer text."""

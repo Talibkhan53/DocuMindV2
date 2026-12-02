@@ -1,6 +1,6 @@
 from pathlib import Path
 from  app.FileLoaders.base_loader  import Base
-from exceptions import UnsupportedFileTypeError
+from app.exceptions import UnsupportedFileTypeError
 from app.FileLoaders.loaders import TextLoader, CsvLoader
 
 class MainLoader:

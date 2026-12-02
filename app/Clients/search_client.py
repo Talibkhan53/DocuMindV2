@@ -1,5 +1,5 @@
 import httpx
-from exceptions import SearchEngineError, SearchEngineUnavailableError
+from app.exceptions import SearchEngineError, SearchEngineUnavailableError
 
 class SearchClient:
     """Talks to the Search Engine service over HTTP."""

@@ -1,0 +1,48 @@
+services:
+  search-engine:
+    build:
+      context: "../Search Engine"          # the sibling project folder
+    container_name: search-engine
+    environment:
+      API_KEY: ${SEARCH_ENGINE_API_KEY}
+    volumes:
+      - chroma_data:/app/chroma_data       # vectors survive restarts
+    ports:
+      - "8000:8000"                        # optional: lets you open /docs from your browser
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    restart: unless-stopped
+
+  documind-api:
+    build: .
+    container_name: documind-api
+    environment:
+      SEARCH_ENGINE_URL: http://search-engine:8000     # service name, not localhost
+      SEARCH_ENGINE_API_KEY: ${SEARCH_ENGINE_API_KEY}
+      OLLAMA_HOST: http://host.docker.internal:11434   # Ollama running on your PC
+      MODEL_NAME: "phi3:mini"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      search-engine:
+        condition: service_healthy                     # wait until it's really ready
+    ports:
+      - "8001:8001"
+    restart: unless-stopped
+
+  ui:
+    build: ./ui
+    container_name: documind-ui
+    environment:
+      API_URL: http://documind-api:8001
+    depends_on:
+      - documind-api
+    ports:
+      - "8501:8501"
+
+volumes:
+  chroma_data:
