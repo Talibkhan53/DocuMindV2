@@ -1,412 +1,347 @@
-# DocuMindV2
+# DocuMindV2 — Document Intelligence & RAG Application
 
-A modular Python-based RAG application that allows users to load documents, generate embeddings, search for relevant information, chat with their documents, and generate document summaries using a local LLM through Ollama.
+A modular document intelligence application built with FastAPI, Streamlit, Sentence Transformers, and Ollama.
+
+DocuMindV2 allows users to upload TXT and CSV documents, index their content, ask questions, and generate summaries using a locally hosted Large Language Model (LLM).
+
+It uses a separate Semantic Search Engine service for document indexing and retrieval, keeping the retrieval infrastructure independent from the document intelligence application.
 
 ## Overview
 
-DocuMindV2 combines document processing and Retrieval-Augmented Generation into a single pipeline.
+DocuMindV2 implements a Retrieval-Augmented Generation (RAG) workflow.
 
-The application supports:
+Instead of sending an entire document to an LLM for every question, the application retrieves relevant text chunks from the indexed document and provides them as context to the language model.
 
-* `.txt` documents
-* `.csv` documents
-* Sliding-window text chunking
-* Semantic embeddings using Sentence Transformers
-* Vector storage using NumPy
-* Cosine similarity search
-* Context retrieval
-* Prompt construction
-* Document summarization
-* Question answering over documents
-* Local LLM inference using Ollama
-
-The project is designed to run locally so document content does not need to be sent to a cloud AI service during inference.
+The LLM generates its response using the retrieved context.
 
 ## Features
 
-### Document Loading
-
-DocuMindV2 uses a modular loader system to select the appropriate loader based on the document type.
-
-Currently supported:
-
-* TXT
-* CSV
-
-The loader system uses a Factory-style design to keep document loading separate from the rest of the application.
-
-### Text Chunking
-
-Large documents are divided into smaller overlapping chunks using a sliding-window approach.
-
-This allows the retrieval system to work with smaller sections of the document instead of treating the entire document as one large piece of text.
-
-### Embeddings
-
-Each document chunk is converted into a numerical vector using a Sentence Transformers embedding model.
-
-These vectors represent the semantic meaning of the document chunks and allow the system to perform similarity-based retrieval.
-
-### Vector Store
-
-DocuMindV2 stores:
-
-* Document chunks
-* Their corresponding embeddings
-
-The vector store uses NumPy arrays and cosine similarity to compare a user's question against the document embeddings.
-
-### Retrieval
-
-When the user asks a question:
-
-1. The question is converted into an embedding.
-2. The question embedding is compared with the stored document embeddings.
-3. The most similar chunks are selected.
-4. The retrieved chunks are provided as context to the LLM.
-
-### Document Summarization
-
-Users can choose to summarize the document.
-
-The complete set of document chunks is provided to the local LLM, which generates a concise summary containing the most important information.
-
-### Document Chat
-
-Users can also chat with the document.
-
-Instead of sending the entire document to the LLM, DocuMindV2 retrieves the most relevant chunks for the user's question and uses those chunks as context.
-
-This is the RAG workflow implemented by the project.
+- **Document Upload:** Upload TXT and CSV files through a Streamlit interface.
+- **Modular File Loading:** Factory-based loader selection based on file extension.
+- **Text Processing:** Convert uploaded documents into searchable text.
+- **Semantic Indexing:** Send document content to the Semantic Search Engine.
+- **RAG-based Question Answering:** Retrieve relevant chunks before generating answers.
+- **Source References:** Display source filename, chunk index, and similarity score.
+- **Document Summarization:** Generate five-point summaries using the local LLM.
+- **Local LLM Integration:** Generate responses through Ollama.
+- **REST API:** Expose document operations through FastAPI.
+- **Request Validation:** Validate requests and responses using Pydantic.
+- **Containerization:** Includes Dockerfiles and Docker Compose configuration.
 
 ## Architecture
 
+DocuMindV2 separates document processing, retrieval, and LLM generation into different components.
+
 ```text
-                         User
-                          |
-                          v
-                    Main Application
-                          |
-                          v
-                     MainLoader
-                          |
-                          v
-                    File Loader
-                          |
-                          v
-                     Document
-                          |
-                          v
-                       Chunking
-                          |
-                          v
-                       Chunks
-                          |
-                          v
-                      Embedding
-                          |
-                          v
-                Document Embeddings
-                          |
-                          v
-                    Vector Store
-                          |
-                          v
-                    User Choice
-                     /       \
-                    /         \
-                   v           v
-             Summarization    Chat
-                   |            |
-                   |            v
-                   |        Question Embedding
-                   |            |
-                   |            v
-                   |       Similarity Search
-                   |            |
-                   |            v
-                   |      Relevant Chunks
-                   |            |
-                   |            v
-                   |      Context Builder
-                   |            |
-                   |            v
-                   |      Prompt Builder
-                   |            |
-                   |            v
-                   |         AI Engine
-                   |            |
-                   +-------> Ollama
-                                |
-                                v
-                              Answer
+                    User
+                     |
+                     v
+               Streamlit UI
+                     |
+                     v
+                FastAPI
+                     |
+                     v
+              Document Upload
+                     |
+                     v
+                MainLoader
+                     |
+              +------+------+
+              |             |
+              v             v
+          TXT Loader    CSV Loader
+              |             |
+              +------+------+
+                     |
+                     v
+                Extracted Text
+                     |
+                     v
+              Document Service
+                     |
+                     v
+           Semantic Search API
+                     |
+                     v
+              ChromaDB Storage
+                     |
+              User Question
+                     |
+                     v
+             Semantic Retrieval
+                     |
+                     v
+              Context Builder
+                     |
+                     v
+              Prompt Builder
+                     |
+                     v
+                 Ollama
+                     |
+                     v
+                Response
 ```
+
+## RAG Workflow
+
+### 1. Document Ingestion
+
+The user uploads a TXT or CSV document through the Streamlit interface.
+
+`MainLoader` selects the appropriate loader based on the file extension.
+
+### 2. Document Indexing
+
+The extracted text is sent to the Semantic Search Engine through an HTTP client.
+
+The document is identified using a SHA-256-based identifier derived from its text.
+
+### 3. Semantic Retrieval
+
+When a user asks a question:
+
+1. The application sends the question to the search service.
+2. The search service generates a query embedding.
+3. Relevant document chunks are retrieved from ChromaDB.
+4. Retrieved chunks are passed to the ContextBuilder.
+
+### 4. Answer Generation
+
+The PromptBuilder constructs a prompt containing the question and retrieved context.
+
+Ollama generates the answer using the configured local LLM.
+
+The response includes source information for the retrieved chunks.
+
+### 5. Document Summarization
+
+The application sends the document's extracted text to Ollama with a summarization prompt.
+
+The model is instructed to generate five concise bullet points using the supplied content.
+
+## Technology Stack
+
+| Component | Technology |
+|---|---|
+| Language | Python |
+| API Framework | FastAPI |
+| User Interface | Streamlit |
+| HTTP Client | HTTPX |
+| Data Validation | Pydantic |
+| LLM Runtime | Ollama |
+| Default LLM | phi3:mini |
+| Retrieval Service | Semantic Search Engine |
+| Vector Database | ChromaDB |
+| Containerization | Docker |
 
 ## Project Structure
 
 ```text
-DocumindV2/
+DocuMindV2/
 │
-├── AI/
-│   ├── Engine.py
-│   └── __init__.py
+├── app/
+│   ├── AI/
+│   │   └── Engine.py
+│   │
+│   ├── Clients/
+│   │   └── search_client.py
+│   │
+│   ├── ContextBuilder/
+│   │   └── context_builder.py
+│   │
+│   ├── FileLoaders/
+│   │   ├── base_loader.py
+│   │   ├── loaders.py
+│   │   └── main_loader.py
+│   │
+│   ├── Prompt/
+│   │   └── prompt.py
+│   │
+│   ├── Services/
+│   │   └── documind.py
+│   │
+│   ├── api/
+│   │   └── routes/
+│   │
+│   ├── config.py
+│   ├── schema.py
+│   ├── exceptions.py
+│   └── main.py
 │
-├── Chunking/
-│   ├── chunking.py
-│   └── __init__.py
+├── ui/
+│   ├── streamlit_app.py
+│   ├── Dockerfile
+│   └── requirements.txt
 │
-├── ContextBuilder/
-│   ├── context_builder.py
-│   └── __init__.py
-│
-├── Embeddings/
-│   ├── embedding.py
-│   └── __init__.py
-│
-├── FileLoaders/
-│   ├── base_loader.py
-│   ├── loaders.py
-│   ├── main_loader.py
-│   └── __init__.py
-│
-├── Prompt/
-│   ├── prompt.py
-│   └── __init__.py
-│
-├── Retreiver/
-│   └── retriever.py
-│
-├── Search/
-│   └── Cosine_Similarity.py
-│
-├── Storage/
-│   └── vector_store.py
-│
-├── exceptions.py
-├── main.py
+├── tests/
+├── Dockerfile
+├── docker-compose.yml
 ├── requirements.txt
-├── .gitignore
 └── Readme.md
 ```
 
-## RAG Pipeline
+## API Endpoints
 
-The main RAG pipeline is:
+The FastAPI application exposes the following endpoints:
 
-```text
-Document
-    ↓
-Load
-    ↓
-Chunk
-    ↓
-Embed
-    ↓
-Store
-    ↓
-User Question
-    ↓
-Embed Question
-    ↓
-Cosine Similarity
-    ↓
-Retrieve Top-K Chunks
-    ↓
-Build Context
-    ↓
-Build Prompt
-    ↓
-Local LLM
-    ↓
-Answer
-```
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/health` | Check application and search-service health |
+| POST | `/documents` | Upload and index a document |
+| GET | `/documents` | List documents in the current application process |
+| POST | `/documents/{document_id}/chat` | Ask a question about a document |
+| POST | `/documents/{document_id}/summarize` | Generate a document summary |
 
-The important idea is that the LLM does not need to receive the entire document for every question.
+Interactive API documentation:
 
-Instead, the retrieval system finds the parts of the document that are most relevant to the question.
+`http://localhost:8001/docs`
 
 ## Requirements
 
-* Python 3.10+
-* Ollama
-* A compatible Ollama model
-* NumPy
-* Sentence Transformers
-* Requests
+- Python 3.12 recommended for the supplied Docker image.
+- Ollama installed and running.
+- A compatible Ollama model.
+- Semantic Search Engine running.
+- Dependencies listed in `requirements.txt`.
 
-The default LLM configured in `AI/Engine.py` is:
+## Local Setup
 
-```text
-phi3:mini
-```
-
-You can change the model through the `AIEngine` configuration.
-
-## Installation
-
-Clone the repository:
+### 1. Clone the repository
 
 ```bash
-git clone <your-repository-url>
-cd DocumindV2
+git clone https://github.com/Talibkhan53/DocuMindV2.git
+
+cd DocuMindV2
 ```
 
-Create a virtual environment:
+### 2. Create a virtual environment
 
 ```bash
-python -m venv venv
+python -m venv .venv
 ```
 
-Activate it on Windows:
+Windows PowerShell:
 
-```bash
-venv\Scripts\activate
+```powershell
+.venv\Scripts\Activate.ps1
 ```
 
-Install the Python dependencies:
+### 3. Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Make sure Ollama is installed and running.
+### 4. Configure Ollama
 
-Pull the default model:
+Install Ollama and download the default model:
 
 ```bash
 ollama pull phi3:mini
 ```
 
-## Running the Project
+Ensure Ollama is running.
 
-Run:
+### 5. Start Semantic Search Engine
+
+Clone and configure the companion repository separately.
+
+Start its API from the repository root:
 
 ```bash
-python main.py
+uvicorn app.main:app --reload --port 8000
 ```
 
-The application will ask for the document directory and filename.
+### 6. Configure DocuMind
 
-Example:
+Create a `.env` file in the DocuMindV2 root:
 
-```text
-Enter directory path: C:\Documents
-Enter file name: history.txt
+```env
+SEARCH_ENGINE_URL=http://localhost:8000
+SEARCH_ENGINE_API_KEY=
+OLLAMA_HOST=http://localhost:11434
+MODEL_NAME=phi3:mini
 ```
 
-After processing the document, choose:
+If the search service has an API key configured, provide the same value in `SEARCH_ENGINE_API_KEY`.
 
-```text
-1. Summarize Document
-2. Chat with Document
+### 7. Start the DocuMind API
+
+From the DocuMindV2 root:
+
+```bash
+uvicorn app.main:app --reload --port 8001
 ```
 
-### Summarization
+### 8. Start the Streamlit interface
 
-Select:
+Open another terminal:
 
-```text
-1
+```bash
+cd ui
+
+pip install -r requirements.txt
+
+streamlit run streamlit_app.py
 ```
 
-DocuMindV2 will send the document chunks to the local LLM and generate a concise summary.
+Open the application:
 
-### Document Chat
+- Streamlit: http://localhost:8501
+- DocuMind API: http://localhost:8001
+- API documentation: http://localhost:8001/docs
 
-Select:
+## Configuration
 
-```text
-2
-```
+DocuMind reads application settings from environment variables or `.env`.
 
-Then enter a question related to the document.
+| Setting | Default |
+|---|---|
+| SEARCH_ENGINE_URL | http://localhost:8000 |
+| SEARCH_ENGINE_API_KEY | Empty |
+| OLLAMA_HOST | http://localhost:11434 |
+| MODEL_NAME | phi3:mini |
+| TOP_K | 3 |
+| REQUEST_TIMEOUT | 30 |
+| MAX_UPLOAD_BYTES | 5000000 |
 
-The system will:
+## Current Limitations
 
-```text
-Question
-   ↓
-Question Embedding
-   ↓
-Similarity Search
-   ↓
-Relevant Chunks
-   ↓
-Context
-   ↓
-Prompt
-   ↓
-Ollama
-   ↓
-Answer
-```
-
-## Technologies Used
-
-* Python
-* NumPy
-* Sentence Transformers
-* Ollama
-* Object-Oriented Programming
-* Factory Design Pattern
-* Abstract Base Classes
-* Vector Embeddings
-* Cosine Similarity
-* Retrieval-Augmented Generation
-
-## What I Learned From This Project
-
-This project was built to understand the logic behind a basic RAG system rather than relying entirely on high-level frameworks.
-
-The project demonstrates:
-
-* File handling
-* Object-oriented programming
-* Modular architecture
-* Factory design pattern
-* Abstract base classes
-* Text processing
-* Sliding-window chunking
-* Embeddings
-* Vector representations
-* Cosine similarity
-* Semantic retrieval
-* Context construction
-* Prompt engineering
-* Local LLM integration
-* Basic RAG architecture
-
-## Limitations
-
-This is an educational RAG implementation and intentionally uses a simple architecture.
-
-Current limitations include:
-
-* Vector data is stored only in memory.
-* Documents must be processed again when the application restarts.
-* Retrieval currently uses basic cosine similarity.
-* Only TXT and CSV document types are supported.
-* There is no persistent vector database.
-* Large documents may exceed the context capacity of the local model during summarization.
-* The CLI interface is intentionally simple.
+- Only TXT and CSV documents are supported.
+- The original document text and document registry are stored in application memory.
+- Document chat and summarization require the document to be present in the current application process.
+- ChromaDB persistence belongs to the separate retrieval service.
+- Chat history is maintained in Streamlit session state.
+- The application currently uses a single configured Ollama model.
+- The supplied Docker Compose configuration requires the companion search-service build context and Dockerfile to be available at the configured sibling path.
 
 ## Future Improvements
 
-Possible future improvements include:
+- Persistent document registry and original document storage.
+- PDF document support.
+- Conversation history persistence.
+- Improved source references with page-level citations.
+- Streaming LLM responses.
+- Retrieval evaluation and benchmarking.
+- Improved error handling and automated testing.
+- More configurable chunking and retrieval strategies.
 
-* Persistent vector storage
-* PDF support
-* Better document metadata
-* Configurable top-K retrieval
-* Improved chunking strategies
-* Conversation memory
-* Streaming LLM responses
-* Source citations for retrieved chunks
-* Reranking
-* Better error handling
-* Web interface
-* Multiple document support
+## Related Project
 
-## License
+**Semantic Search Engine**
 
-This project is intended for educational and personal development purposes.
+The independent retrieval service used by DocuMindV2:
+
+https://github.com/Talibkhan53/Semantic_Search_Engine
+
+## Author
+
+**Mohd Abu Talib Khan**
+
+GitHub: https://github.com/Talibkhan53
+
+---
+
+Built to explore practical RAG architectures, semantic retrieval, local LLM integration, and modular AI application development.
